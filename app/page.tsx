@@ -12,6 +12,7 @@ import { Shelf, ShelfArrows } from "@/components/Shelf";
 import { SurfaceCalc } from "@/components/SurfaceCalc";
 import { PROMO_PCT } from "@/components/Promo";
 import { IconChevron } from "@/components/Icons";
+import { CONTACT } from "@/lib/contact";
 
 type Hero = { w: number; h: number; h800?: number; src: string; avif: string; webp: string; og: string };
 const hero = heroData as unknown as Hero | null;
@@ -201,7 +202,7 @@ export default function Home() {
           <div><b>Livraison</b><p>{SITE.delivery}. Certains produits signalés sur leur fiche sont en retrait magasin uniquement.</p><Link href="/livraison-retours">Livraison et retours</Link></div>
           <div><b>Paiement sécurisé</b><p>Par carte bancaire au moment de la commande, avec authentification 3-D Secure. Vos données de carte ne sont pas conservées.</p></div>
           <div><b>Commande</b><p>Panier, coordonnées, paiement par carte, puis e-mail de confirmation. {SITE.ship}, {SITE.eta}.</p></div>
-          <div><b>Service client</b><p>Formulaire de contact ou WhatsApp, réponse rapide.</p><Link href="/contact">Contact</Link></div>
+          <div><b>Service client</b><p>{CONTACT.whatsappOn ? "Formulaire de contact ou WhatsApp, réponse rapide." : "Formulaire de contact, réponse rapide."}</p><Link href="/contact">Contact</Link></div>
           <div><b>Professionnels</b><p>Devis chantier et grandes quantités. Conditions propres aux professionnels dans les CGV.</p><Link href="/cgv">Conditions de vente</Link></div>
         </div>
         <p className="company-line">{SITE.name} est l'enseigne en ligne de {COMPANY.legalName}, {COMPANY.form.split(" (")[0].toLowerCase()} immatriculée

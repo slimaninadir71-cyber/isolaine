@@ -278,7 +278,7 @@ function Clients({ run, say }: { run: Run; say: Say }) {
           <label>Adresse du client<input type="email" required value={draft.to} onChange={(e) => { setDraft({ ...draft, to: e.target.value }); setSure(false); }} placeholder="client@exemple.fr" /></label>
           <label>Objet<input required maxLength={150} value={draft.subject} onChange={(e) => { setDraft({ ...draft, subject: e.target.value }); setSure(false); }} /></label>
           <label>Message<textarea required rows={10} value={draft.message} onChange={(e) => { setDraft({ ...draft, message: e.target.value }); setSure(false); }} placeholder={"Bonjour,\n\n…"} /></label>
-          <p className="muted adm-note" style={{ margin: 0 }}>Laissez une ligne vide entre deux paragraphes. La signature « L'équipe ISO-LAINE » et le numéro WhatsApp sont ajoutés automatiquement.</p>
+          <p className="muted adm-note" style={{ margin: 0 }}>Laissez une ligne vide entre deux paragraphes. La signature « L'équipe ISO-LAINE » est ajoutée automatiquement.</p>
           <div className="adm-actions">
             <button className="btn btn-primary" disabled={busy}>{busy ? "Envoi…" : sure ? `Confirmer l'envoi à ${draft.to}` : "Envoyer"}</button>
             {sure && <button type="button" className="btn btn-ghost" onClick={() => setSure(false)}>Annuler</button>}

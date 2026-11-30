@@ -17,6 +17,7 @@ export default function WhatsAppButton() {
     else if (path.startsWith("/commande") || path.startsWith("/panier")) text = "Bonjour, j'ai besoin de renseignements avant de commander.";
     setHref(`${base}?text=${encodeURIComponent(text)}`);
   }, [path]);
+  if (!CONTACT.whatsappOn) return null;
   return (
     <>
       <a className="wa-fab" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Une question ? Écrivez-nous sur WhatsApp au ${CONTACT.whatsappDisplay}`}>
