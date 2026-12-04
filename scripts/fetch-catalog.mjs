@@ -142,7 +142,8 @@ let sharp = null;
 try { sharp = (await import("sharp")).default; } catch { console.warn("sharp indisponible : photos copiées sans optimisation"); }
 
 async function saveImage(src, base) {
-  const url = `${SB}/storage/v1/object/public/produits/${src.split("/").map(encodeURIComponent).join("/")}`;
+  // Photo hébergée chez le fabricant (adresse complète) ou dans le stockage « produits »
+  const url = /^https?:\/\//.test(src) ? src : `${SB}/storage/v1/object/public/produits/${src.split("/").map(encodeURIComponent).join("/")}`;
   for (let i = 0; i < 3; i++) {
     try {
       const res = await fetch(url);
