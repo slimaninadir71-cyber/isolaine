@@ -54,7 +54,7 @@ export function Thread({ token }: { token: string }) {
   return (
     <section className="qt" aria-label="Conversation">
       <Bubbles messages={d.messages} clientName={d.name} />
-      {waiting && <p className="qt-wait">Nous avons bien reçu votre message. Vous serez prévenu par e-mail dès que nous aurons répondu.</p>}
+      {waiting && <p className="qt-wait">Nous avons bien reçu votre message. Vous serez prévenu par e-mail dès que nous aurons répondu (pensez à regarder dans vos spams et dans l'onglet « Promotions »).</p>}
       {d.status === "fermée" ? <p className="muted">Cette conversation est close. Pour une nouvelle question, utilisez le bouton « Poser une question ».</p> : (
         <form className="form" onSubmit={send}>
           <label>Votre message<textarea required rows={4} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Écrivez votre réponse ou une nouvelle question…" /></label>

@@ -29,7 +29,7 @@ export default async function ThanksPage({ searchParams }: Props) {
         {outcome === "failed" && <p>Aucun montant n'a été débité pour cette commande. Contactez-nous en indiquant votre numéro de commande : nous vous proposons un autre moyen de règlement.</p>}
         {outcome === "pending" && <p>Votre banque n'a pas encore confirmé le paiement. Nous vous écrivons dès réception. Inutile de repayer.</p>}
         <ol className="steps steps-compact">
-          <li><span>1</span><div><b>Confirmation</b><p>Vous recevez un e-mail de confirmation avec le récapitulatif de votre commande.</p></div></li>
+          <li><span>1</span><div><b>Confirmation</b><p>Vous recevez un e-mail de confirmation avec le récapitulatif de votre commande. Vous ne le voyez pas ? Pensez à regarder dans vos spams et dans l'onglet « Promotions ».</p></div></li>
           <li><span>2</span><div><b>Préparation</b><p>Nous préparons votre commande{outcome === "paid" ? "" : " dès réception du règlement"}.</p></div></li>
           <li><span>3</span><div><b>Livraison offerte</b><p>Commande expédiée sous 24 h, livraison en environ 7 jours.</p></div></li>
         </ol>

@@ -52,7 +52,7 @@ export default function QuestionButton() {
           {done ? (
             <div className="q-done">
               <p><b>Votre question est envoyée.</b></p>
-              <p>Nous vous répondons au plus vite. Vous recevrez un e-mail dès que la réponse sera en ligne, avec le lien de votre conversation.</p>
+              <p>Nous vous répondons au plus vite. Vous recevrez un e-mail dès que la réponse sera en ligne, avec le lien de votre conversation. Pensez à regarder aussi dans vos spams et dans l'onglet « Promotions ».</p>
               <Link className="btn btn-primary" href={`/question/${done}`} onClick={() => setOpen(false)}>Voir ma conversation</Link>
             </div>
           ) : (
