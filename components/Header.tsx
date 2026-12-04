@@ -77,7 +77,7 @@ export default function Header({ rayons }: { families: NavFamily[]; rayons: NavR
         <div className="wrap rnav-in">
           <div className="rnav-i"><Link href="/" className={pathname === "/" ? "on" : undefined}>Accueil</Link></div>
           {rayons.map((r) => (
-            <div key={r.key} className={`rnav-i${r.key === "autres" ? " end" : ""}`}>
+            <div key={r.key} className="rnav-i">
               <Link href={`/${r.slug}`} className={cur === r.key ? "on" : undefined} aria-haspopup="true">{r.title} <IconChevronDown size={14} /></Link>
               <div className="rmega">
                 <div className="wrap rmega-in">
@@ -113,6 +113,7 @@ export default function Header({ rayons }: { families: NavFamily[]; rayons: NavR
               </div>
             </div>
           ))}
+          <div className="rnav-i end"><Link href="/pros" className={`rnav-pro${pathname === "/pros" ? " on" : ""}`}>Espace pros</Link></div>
         </div>
       </nav>
 
@@ -122,6 +123,7 @@ export default function Header({ rayons }: { families: NavFamily[]; rayons: NavR
       </div>
       <nav className="rstrip" aria-label="Rayons">
         {rayons.map((r) => <Link key={r.key} href={`/${r.slug}`} className={cur === r.key ? "on" : undefined}>{r.title}</Link>)}
+        <Link href="/pros" className="rstrip-pro">Espace pros</Link>
       </nav>
 
       {drawer && (
@@ -149,6 +151,7 @@ export default function Header({ rayons }: { families: NavFamily[]; rayons: NavR
                 )}
               </div>
             ))}
+            <Link href="/pros" className="drawer-pro">Espace pros : tout pour vos chantiers</Link>
             <p className="drawer-h">Commander</p>
             <ul className="drawer-links">
               <li><Link href="/panier">Mon panier{n > 0 ? ` (${n})` : ""}</Link></li>

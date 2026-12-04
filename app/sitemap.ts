@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     u("/laine-de-verre", 1, "daily"),
     ...USES.map((x) => u(`/laine-de-verre/${x.slug}`, 0.9)),
     u("/laine-de-verre/materiel-de-pose", 0.8),
+    u("/pros", 0.8),
     u("/boutique", 0.9, "daily"),
     ...families.map((f) => u(`/categorie/${f.slug}`, 0.9)),
     ...families.flatMap((f) => f.subs.map((s) => u(`/categorie/${f.slug}/${s.slug}`, 0.8))),

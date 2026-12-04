@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Bubbles } from "@/components/QuestionThread";
 
 type Campaign = { id: number; key: string; name: string; subject: string; content: string; campaign_type: string; scheduled_delay: number; active: boolean; status: string; scheduled_at: string | null; sent_at: string | null };
 type Stats = Record<string, number> & { sources: { source: string; prospects: number; abonnes: number; telechargeurs: number; clients: number }[]; campagnes: { id: number; envoyes: number; echecs: number; en_attente: number }[] };
@@ -22,13 +23,16 @@ async function api<T>(url: string, body?: unknown): Promise<T> {
 
 export function Admin() {
   const [auth, setAuth] = useState<"wait" | "off" | "login" | "ok">("wait");
-  const [tab, setTab] = useState<"ventes" | "vue" | "clients" | "prospects" | "emails" | "reglages">("ventes");
+  const [tab, setTab] = useState<"ventes" | "messages" | "vue" | "clients" | "prospects" | "emails" | "reglages">("ventes");
+  const [aRepondre, setARepondre] = useState(0);
   const [data, setData] = useState<{ stats: Stats; campaigns: Campaign[]; promo: Promo[]; visites?: Visite[] } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const say = (text: string, ok = true) => setMsg({ ok, text });
   const load = useCallback(async () => { try { setData(await api("/api/admin/data?view=stats")); } catch (e) { setMsg({ ok: false, text: (e as Error).message }); } }, []);
   useEffect(() => { api<{ enabled: boolean; ok: boolean }>("/api/admin/session").then((s) => setAuth(!s.enabled ? "off" : s.ok ? "ok" : "login")).catch(() => setAuth("login")); }, []);
   useEffect(() => { if (auth === "ok") load(); }, [auth, load]);
+  const countMsgs = useCallback(() => { api<{ conversations: Conv[] }>("/api/admin/data?view=conversations").then((d) => setARepondre(d.conversations.filter((c) => c.status === "à répondre").length)).catch(() => {}); }, []);
+  useEffect(() => { if (auth === "ok") countMsgs(); }, [auth, countMsgs]);
   const run = async (body: Record<string, unknown>, done?: string) => { try { const r = await api<Record<string, unknown>>("/api/admin/action", body); if (done) say(done); await load(); return r; } catch (e) { say((e as Error).message, false); return null; } };
 
   if (auth === "wait") return <p className="muted" role="status">Chargement…</p>;
@@ -37,10 +41,11 @@ export function Admin() {
   return (
     <>
       <div className="adm-top"><h1>Marketing &amp; Newsletter</h1><button type="button" className="btn btn-ghost btn-sm" onClick={async () => { await fetch("/api/admin/session", { method: "DELETE" }); setAuth("login"); }}>Se déconnecter</button></div>
-      <div className="adm-tabs" role="tablist">{([["ventes", "Ventes"], ["vue", "Vue d'ensemble"], ["clients", "Clients"], ["prospects", "Prospects"], ["emails", "E-mails"], ["reglages", "Réglages"]] as const).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => { setTab(k); setMsg(null); }}>{l}</button>)}</div>
+      <div className="adm-tabs" role="tablist">{([["ventes", "Ventes"], ["messages", aRepondre ? `Messages (${aRepondre})` : "Messages"], ["vue", "Vue d'ensemble"], ["clients", "Clients"], ["prospects", "Prospects"], ["emails", "E-mails"], ["reglages", "Réglages"]] as const).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => { setTab(k); setMsg(null); }}>{l}</button>)}</div>
       {msg && <p className={msg.ok ? "adm-ok" : "form-err"} role={msg.ok ? "status" : "alert"}>{msg.text}</p>}
       {!data ? <p className="muted" role="status">Chargement des données…</p>
         : tab === "ventes" ? <Ventes say={say} />
+        : tab === "messages" ? <Messages run={run} say={say} onChange={countMsgs} />
         : tab === "vue" ? <Overview s={data.stats} visites={data.visites ?? []} />
         : tab === "clients" ? <Clients run={run} say={say} />
         : tab === "prospects" ? <Prospects campaigns={data.campaigns} run={run} say={say} />
@@ -58,9 +63,45 @@ function Login({ onOk }: { onOk: () => void }) {
 
 const Tile = ({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) => <div className="adm-tile"><span>{label}</span><b>{value}</b>{sub && <small>{sub}</small>}</div>;
 
-type Jour = { jour: string; commandes: number; payees: number; echecs: number; ca: number; visiteurs: number };
+type Jour = { jour: string; commandes: number; payees: number; echecs: number; ca: number; visiteurs: number; pages?: number; inscrits?: number; demandes?: number };
 type Vente = { reference: string; paid_at: string | null; customer_name: string; city: string; total: number; status: string };
 type Dash = { ca_jour: number; ca_7: number; ca_30: number; ca_mois: number; ca_total: number; nb_payees: number; nb_payees_30: number; panier_moyen: number; echecs_30: number; attente: number; jours: Jour[]; dernieres: Vente[] };
+
+type Serie = "visiteurs" | "inscrits" | "commandes" | "paiements" | "ca";
+const SERIES: [Serie, string][] = [["visiteurs", "Visiteurs"], ["inscrits", "Inscrits"], ["commandes", "Commandes"], ["paiements", "Paiements"], ["ca", "Chiffre d'affaires"]];
+
+/** Courbe jour par jour d'une donnée au choix (SVG, sans bibliothèque). */
+function Courbe({ jours }: { jours: Jour[] }) {
+  const [serie, setSerie] = useState<Serie>("visiteurs");
+  const data = [...jours].reverse();
+  const val = (j: Jour, k: Serie) => Number(k === "paiements" ? j.payees : k === "inscrits" ? j.inscrits ?? 0 : k === "visiteurs" ? j.visiteurs : k === "commandes" ? j.commandes : j.ca);
+  const lignes: { k: Serie | "echecs"; nom: string; couleur: string; v: (j: Jour) => number }[] = serie === "paiements"
+    ? [{ k: "paiements", nom: "Réussis", couleur: "#1E7E34", v: (j) => Number(j.payees) }, { k: "echecs", nom: "Échoués", couleur: "#B42318", v: (j) => Number(j.echecs) }]
+    : [{ k: serie, nom: SERIES.find((x) => x[0] === serie)![1], couleur: serie === "ca" ? "#8DB424" : "#173D32", v: (j) => val(j, serie) }];
+  const W = 720, H = 220, L = 44, R = 12, T = 12, B = 30;
+  const max = Math.max(1, ...lignes.flatMap((l) => data.map(l.v)));
+  const x = (i: number) => L + (data.length > 1 ? (i * (W - L - R)) / (data.length - 1) : (W - L - R) / 2);
+  const y = (v: number) => T + (H - T - B) * (1 - v / max);
+  const fmt = (v: number) => (serie === "ca" ? eur(v) : String(Math.round(v)));
+  const pas = Math.max(1, Math.ceil(data.length / 8));
+  const total = lignes.map((l) => `${l.nom} : ${fmt(data.reduce((a, j) => a + l.v(j), 0))}`).join(" · ");
+  return (
+    <div className="adm-chart">
+      <div className="adm-chart-btns" role="group" aria-label="Donnée affichée">
+        {SERIES.map(([k, n]) => <button key={k} type="button" className={`btn btn-sm ${serie === k ? "btn-primary" : "btn-ghost"}`} aria-pressed={serie === k} onClick={() => setSerie(k)}>{n}</button>)}
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${SERIES.find((s) => s[0] === serie)![1]} jour par jour. ${total}`} className="adm-chart-svg">
+        {[0, 0.5, 1].map((f) => <g key={f}><line x1={L} x2={W - R} y1={y(max * f)} y2={y(max * f)} stroke="#E9EDF2" /><text x={L - 6} y={y(max * f) + 4} textAnchor="end" fontSize="11" fill="#5E6B7B">{serie === "ca" ? `${Math.round(max * f)} €` : Math.round(max * f)}</text></g>)}
+        {data.map((j, i) => (i % pas === 0 && data.length - 1 - i >= pas / 2) || i === data.length - 1 ? <text key={j.jour} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#5E6B7B">{j.jour.slice(8, 10)}/{j.jour.slice(5, 7)}</text> : null)}
+        {lignes.map((l) => <g key={l.k}>
+          <polyline fill="none" stroke={l.couleur} strokeWidth="2.5" strokeLinejoin="round" points={data.map((j, i) => `${x(i)},${y(l.v(j))}`).join(" ")} />
+          {data.map((j, i) => <circle key={j.jour} cx={x(i)} cy={y(l.v(j))} r="3" fill={l.couleur}><title>{`${j.jour.slice(8, 10)}/${j.jour.slice(5, 7)} – ${l.nom} : ${fmt(l.v(j))}`}</title></circle>)}
+        </g>)}
+      </svg>
+      <p className="muted adm-note">{total} sur la période{serie === "paiements" ? " (vert : réussis, rouge : échoués)" : ""}.</p>
+    </div>
+  );
+}
 
 /** Tableau de bord des ventes : chiffre d'affaires encaissé (paiements validés), jour par jour. */
 function Ventes({ say }: { say: Say }) {
@@ -81,9 +122,10 @@ function Ventes({ say }: { say: Say }) {
         <Tile label="Panier moyen" value={eur(d.panier_moyen)} />
         <Tile label="Paiements échoués, 30 jours" value={d.echecs_30} sub={d.attente ? `${d.attente} en attente` : "aucun en attente"} />
       </div>
-      <h2>Jour par jour, depuis la première commande</h2>
-      <div className="adm-scroll"><table className="adm-table"><thead><tr><th>Jour</th><th>Chiffre d'affaires</th><th>Ventes payées</th><th>Commandes passées</th><th>Paiements échoués</th><th>Visiteurs</th></tr></thead>
-        <tbody>{d.jours.map((j) => <tr key={j.jour} className={Number(j.ca) ? "" : "adm-dim"}><td>{jour(j.jour)}</td><td><span className="adm-bar-ca" style={{ width: `${Math.round((Number(j.ca) / max) * 100)}%` }} aria-hidden="true" /><b>{eur(j.ca)}</b></td><td>{j.payees}</td><td>{j.commandes}</td><td>{j.echecs || "–"}</td><td>{j.visiteurs || "–"}</td></tr>)}</tbody></table></div>
+      <h2>Suivi jour par jour</h2>
+      <Courbe jours={d.jours} />
+      <div className="adm-scroll"><table className="adm-table"><thead><tr><th>Jour</th><th>Visiteurs</th><th>Pages vues</th><th>Inscrits au guide</th><th>Demandes / devis</th><th>Commandes passées</th><th>Paiements réussis</th><th>Paiements échoués</th><th>Chiffre d'affaires</th></tr></thead>
+        <tbody>{d.jours.map((j) => <tr key={j.jour} className={Number(j.ca) || Number(j.visiteurs) || Number(j.commandes) ? "" : "adm-dim"}><td>{jour(j.jour)}</td><td>{j.visiteurs || "–"}</td><td>{j.pages || "–"}</td><td>{j.inscrits || "–"}</td><td>{j.demandes || "–"}</td><td>{j.commandes || "–"}</td><td>{j.payees || "–"}</td><td>{j.echecs || "–"}</td><td><span className="adm-bar-ca" style={{ width: `${Math.round((Number(j.ca) / max) * 100)}%` }} aria-hidden="true" /><b>{eur(j.ca)}</b></td></tr>)}</tbody></table></div>
       <h2>Toutes les ventes payées</h2>
       <div className="adm-scroll"><table className="adm-table"><thead><tr><th>Payée le</th><th>Commande</th><th>Client</th><th>Ville</th><th>Montant</th><th>Suivi</th></tr></thead>
         <tbody>{d.dernieres.length ? d.dernieres.map((v) => <tr key={v.reference}><td>{dt(v.paid_at)}</td><td>{v.reference}</td><td>{v.customer_name}</td><td>{v.city}</td><td><b>{eur(v.total)}</b></td><td>{v.status}</td></tr>) : <tr><td colSpan={6} className="muted">Aucune vente payée pour l'instant.</td></tr>}</tbody></table></div>
@@ -327,6 +369,60 @@ function Settings({ promo, run, say }: { promo: Promo[]; run: Run; say: Say }) {
       <h2>Guide PDF</h2>
       <div className="form adm-box"><p>{!guide ? "Vérification…" : guide.online ? <>Le guide est en ligne ({Math.round(guide.size / 1024)} Ko). <a href={guide.url} target="_blank" rel="noreferrer">Ouvrir le PDF</a></> : <b>Le guide n'est pas encore en ligne : le lien de l'e-mail 1 ne fonctionnera pas tant qu'il n'est pas envoyé ici.</b>}</p>
         <label>Mettre en ligne ou remplacer le guide (PDF, 4 Mo au plus)<input type="file" accept="application/pdf" onChange={(e) => upload(e.target.files?.[0])} /></label>{up && <p role="status">{up}</p>}</div>
+    </>
+  );
+}
+
+type Conv = { id: string; token: string; name: string; email: string; page: string | null; status: string; created_at: string; updated_at: string };
+type CMsg = { id: number; author: "client" | "equipe"; body: string; created_at: string };
+const CSTAT: Record<string, string> = { "à répondre": "À répondre", "répondue": "Répondu", "fermée": "Close" };
+
+/** Messagerie : questions posées avec le bouton « Poser une question », réponses publiées sur la page du client (prévenu par e-mail). */
+function Messages({ run, say, onChange }: { run: Run; say: Say; onChange: () => void }) {
+  const [list, setList] = useState<Conv[] | null>(null);
+  const [cur, setCur] = useState<{ conversation: Conv; messages: CMsg[] } | null>(null);
+  const [text, setText] = useState(""); const [busy, setBusy] = useState(false);
+  const loadList = useCallback(async () => { try { setList((await api<{ conversations: Conv[] }>("/api/admin/data?view=conversations")).conversations); } catch (e) { say((e as Error).message, false); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const open = useCallback(async (id: string) => { try { setCur(await api(`/api/admin/data?view=conversation&cid=${id}`)); setText(""); } catch (e) { say((e as Error).message, false); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { loadList(); }, [loadList]);
+  const reply = async (e: FormEvent) => {
+    e.preventDefault(); if (!cur) return;
+    setBusy(true);
+    const r = await run({ action: "replyConversation", id: cur.conversation.id, message: text });
+    setBusy(false);
+    if (r) { say(r.mailed ? `Réponse publiée. ${cur.conversation.name} a été prévenu par e-mail.` : "Réponse publiée, mais l'e-mail de prévenance n'est pas parti : le client la verra en ouvrant sa conversation.", !!r.mailed); await open(cur.conversation.id); loadList(); onChange(); }
+  };
+  const status = async (s: string) => { if (!cur) return; const r = await run({ action: "setConversationStatus", id: cur.conversation.id, status: s }, s === "fermée" ? "Conversation close." : "Conversation rouverte."); if (r) { await open(cur.conversation.id); loadList(); onChange(); } };
+  if (cur) {
+    const c = cur.conversation;
+    return (
+      <section className="adm-box" style={{ maxWidth: 760 }}>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setCur(null); loadList(); }}>← Toutes les conversations</button>
+        <h2 style={{ margin: "6px 0 0" }}>{c.name}</h2>
+        <p className="muted adm-note" style={{ margin: 0 }}>{c.email} · ouverte le {dt(c.created_at)}{c.page ? <> · depuis la page <code>{c.page}</code></> : null} · {CSTAT[c.status] ?? c.status}</p>
+        <Bubbles messages={cur.messages} clientName={c.name} me="equipe" />
+        {c.status === "fermée" ? <button type="button" className="btn btn-ghost" onClick={() => status("à répondre")}>Rouvrir la conversation</button> : (
+          <form className="form" onSubmit={reply} style={{ display: "grid", gap: 10 }}>
+            <label>Votre réponse<textarea required rows={6} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder={`Bonjour ${c.name.split(/\s+/)[0]},\n\n…`} /></label>
+            <p className="muted adm-note" style={{ margin: 0 }}>La réponse s'affiche sur la page de conversation du client, et il reçoit un e-mail avec la réponse et le lien pour vous répondre.</p>
+            <div className="adm-actions">
+              <button className="btn btn-primary" disabled={busy}>{busy ? "Envoi…" : "Publier la réponse"}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => status("fermée")}>Clore la conversation</button>
+            </div>
+          </form>
+        )}
+      </section>
+    );
+  }
+  return (
+    <>
+      <h2>Questions des clients</h2>
+      <p className="muted adm-note">Questions posées avec le bouton vert « Posez-nous une question » du site. Cliquez sur une conversation pour la lire et répondre.</p>
+      {!list ? <p className="muted" role="status">Chargement…</p> : list.length === 0 ? <p className="muted">Aucune question pour l'instant.</p> : (
+        <div className="adm-scroll"><table className="adm-table"><thead><tr><th>Dernier message</th><th>Client</th><th>État</th><th><span className="sr-only">Action</span></th></tr></thead><tbody>
+          {list.map((c) => <tr key={c.id}><td>{dt(c.updated_at)}</td><td><b>{c.name}</b><br />{c.email}</td><td>{c.status === "à répondre" ? <b style={{ color: "var(--g7)" }}>À répondre</b> : CSTAT[c.status] ?? c.status}</td><td><button type="button" className="btn btn-ghost btn-sm" onClick={() => open(c.id)}>Ouvrir</button></td></tr>)}
+        </tbody></table></div>
+      )}
     </>
   );
 }

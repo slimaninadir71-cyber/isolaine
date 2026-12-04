@@ -12,7 +12,7 @@ import { RAYONS, rayonLinks, rayonProducts } from "@/lib/rayons";
 import { SITE } from "@/lib/site";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import WhatsAppButton from "@/components/WhatsAppButton";
+import QuestionButton from "@/components/QuestionButton";
 import GuidePopup from "@/components/GuidePopup";
 
 const head = Archivo({ subsets: ["latin"], display: "swap", variable: "--font-head", axes: ["wdth"] });
@@ -42,7 +42,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <main id="contenu" tabIndex={-1}>{children}</main>
           <Footer families={navFamilies} rayons={NAV} />
         </CartProvider>
-        <WhatsAppButton />
+        <QuestionButton />
         <GuidePopup />
         <Analytics />
         <VisitBeacon />

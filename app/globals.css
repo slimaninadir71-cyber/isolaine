@@ -666,3 +666,8 @@ main:focus { outline: none; }
 .adm-table td:has(.adm-bar-ca) b { position: relative; z-index: 1; }
 .adm-dim td { color: var(--muted); }
 .adm code { background: var(--line-2); padding: 1px 5px; border-radius: 4px; font-size: .85em; }
+
+/* Admin : courbe jour par jour */
+.adm-chart { background: #fff; border: 1px solid var(--line, #DDE3EA); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+.adm-chart-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.adm-chart-svg { width: 100%; height: auto; display: block; }

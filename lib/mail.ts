@@ -132,3 +132,25 @@ export async function sendClientMessage(m: { to: string; subject: string; messag
     return { ok: true };
   } catch (e) { console.error("mail message client", (e as Error).message); return { ok: false, error: (e as Error).message }; }
 }
+
+/** E-mail de la messagerie au client (accusé de réception ou réponse de l'équipe), avec le lien de sa conversation. Sans copie à l'équipe. */
+export async function mailConversation(m: { to: string; subject: string; intro: string; quote?: string; link: string; why: string }): Promise<boolean> {
+  const key = process.env.RESEND_API_KEY, team = process.env.ORDER_EMAIL_TO;
+  if (!key || !team) return false;
+  const from = process.env.ORDER_EMAIL_FROM || "Isolaine <commandes@iso-laine.com>";
+  const para = (s: string) => s.replace(/\r/g, "").split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  const quote = m.quote ? `<div style="margin:0 0 18px;padding:14px 16px;background:#F1F6E1;border-left:4px solid #A8CD38;border-radius:4px">${para(m.quote).map((b) => `<p style="margin:0 0 10px">${b.split("\n").map(esc).join("<br>")}</p>`).join("")}</div>` : "";
+  const html = `${para(m.intro).map((b) => `<p style="margin:0 0 14px">${esc(b)}</p>`).join("")}${quote}<p style="margin:0 0 6px"><a href="${esc(m.link)}" style="display:inline-block;background:#A8CD38;color:#173D32;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:6px">Voir la conversation et répondre</a></p>`;
+  const text = `${m.intro}\n\n${m.quote ? `${m.quote}\n\n` : ""}Voir la conversation et répondre : ${m.link}`;
+  const mail = layout(m.subject, { html, text }, { commercial: false, unsubscribe: "", why: m.why });
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [m.to], reply_to: team.split(",")[0].trim(), subject: m.subject, html: mail.html, text: mail.text }),
+      cache: "no-store",
+    });
+    if (!res.ok) { console.error("mail conversation", res.status, (await res.text().catch(() => "")).slice(0, 200)); return false; }
+    return true;
+  } catch (e) { console.error("mail conversation", (e as Error).message); return false; }
+}

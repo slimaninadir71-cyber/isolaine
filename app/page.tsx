@@ -79,6 +79,17 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Espace pros */}
+      <section className="pro-band" aria-labelledby="pro-band-h">
+        <div className="wrap pro-band-in">
+          <div>
+            <h2 id="pro-band-h">Vous êtes poseur ou artisan ?</h2>
+            <p>Laine de verre à la palette, pare-vapeur, ossature, plaques et fixations : tout pour vos chantiers sur une seule page.</p>
+          </div>
+          <Link href="/pros" className="btn pro-band-btn">Voir l'espace pros <IconChevron size={16} /></Link>
+        </div>
+      </section>
+
       {/* Avantages (bandeau compact) */}
       <section className="adv adv-s" aria-label="Nos engagements">
         <div className="wrap"><ul>

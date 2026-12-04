@@ -3,10 +3,11 @@ import { isAdminWrite } from "@/lib/admin-auth";
 import { clean, isEmail } from "@/lib/supabase-rest";
 import { getOrder, listCampaigns, recordCustomerMail, sb, updateCampaign, updateProspect } from "@/lib/supabase-admin";
 import { buildEmail, resendSend } from "@/lib/emailing";
-import { notifyCustomer, sendClientMessage } from "@/lib/mail";
+import { mailConversation, notifyCustomer, sendClientMessage } from "@/lib/mail";
 import { SITE } from "@/lib/site";
 import { runAll, sendNewsletter } from "@/lib/marketing";
 import { normCode } from "@/lib/promo";
+import { addMessage, getById, setStatus } from "@/lib/conversations";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,6 +37,22 @@ export async function POST(req: Request) {
         const r = await sendClientMessage({ to, subject, message, why });
         if (!r.ok) return bad(`Le message n'est pas parti : ${r.error}`, 502);
         if (reqId) await sb(`requests?id=eq.${reqId}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "répondue" }) });
+        return ok();
+      }
+      case "replyConversation": { // réponse de l'équipe dans la messagerie : en ligne sur la page du client, et le client est prévenu par e-mail
+        const conv = await getById(String(b.id ?? ""));
+        const message = text(b.message).slice(0, 4000);
+        if (!conv) return bad("Conversation introuvable.", 404);
+        if (message.length < 2) return bad("La réponse est vide.");
+        await addMessage(conv.id, "equipe", message);
+        const mailed = await mailConversation({ to: conv.email, subject: "Réponse à votre question – Isolaine", intro: `Bonjour ${conv.name.split(/\s+/)[0]},\n\nNous avons répondu à votre question :`, quote: message, link: `${SITE.url}/question/${conv.token}`, why: `Vous recevez cet e-mail car vous avez posé une question sur ${SITE.domain}.` });
+        return ok({ mailed });
+      }
+      case "setConversationStatus": {
+        const conv = await getById(String(b.id ?? ""));
+        const status = b.status === "fermée" ? "fermée" : b.status === "répondue" ? "répondue" : "à répondre";
+        if (!conv) return bad("Conversation introuvable.", 404);
+        await setStatus(conv.id, status);
         return ok();
       }
       case "resendConfirmation": { // renvoie au client le récapitulatif de sa commande payée

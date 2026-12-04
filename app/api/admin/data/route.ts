@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/admin-auth";
 import { listCampaigns, rpc, sb, sbRows } from "@/lib/supabase-admin";
 import { checkPendingPayments } from "@/lib/pending";
+import { getById, listConversations, messagesOf } from "@/lib/conversations";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -60,6 +61,12 @@ export async function GET(req: Request) {
         sbRows("orders?select=reference,created_at,customer_name,email,total,payment_method,payment_status,status,customer_mail_at,customer_mail_error&order=created_at.desc&limit=40"),
       ]);
       return NextResponse.json({ requests, orders }, { headers: noStore });
+    }
+    if (view === "conversations") return NextResponse.json({ conversations: await listConversations() }, { headers: noStore });
+    if (view === "conversation") {
+      const conv = await getById(u.searchParams.get("cid") || "");
+      if (!conv) return NextResponse.json({ error: "Conversation introuvable." }, { status: 404 });
+      return NextResponse.json({ conversation: conv, messages: await messagesOf(conv.id) }, { headers: noStore });
     }
     if (view === "history") return NextResponse.json({ events: await sbRows(`email_events?prospect_id=eq.${id(u)}&select=id,campaign_id,event_type,status,attempts,sent_at,error_message,created_at&order=created_at.desc&limit=200`) }, { headers: noStore });
     if (view === "export") { // droit d'accès : toutes les données conservées sur une personne
