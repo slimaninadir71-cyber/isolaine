@@ -412,6 +412,8 @@ main:focus { outline: none; }
 .thanks .cta-row { justify-content: center; }
 .thanks-ic { width: 56px; height: 56px; margin: 0 auto 10px; border-radius: 99px; background: #e3f4ea; color: var(--green); display: grid; place-items: center; font-size: 1.6rem; font-weight: 800; }
 .thanks-ref { font-size: 1.1rem; }
+.retry-box { margin: 14px 0 6px; }
+.retry-box .cta-row { margin: 14px 0 8px; }
 .thanks-inline { text-align: left; }
 .thanks-inline .thanks-ic { margin: 0 0 10px; }
 .contact { display: grid; gap: 24px; }
