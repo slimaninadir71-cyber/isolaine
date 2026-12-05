@@ -38,8 +38,8 @@ export async function GET(req: Request) {
     }
     if (view === "stats") {
       await checkPendingPayments().catch(() => 0);
-      const [stats, campaigns, promo, visites] = await Promise.all([rpc("marketing_stats"), listCampaigns(), sbRows("promo_codes?select=code,pct,active&order=code.asc"), rpc("visites_par_jour", { nb: 30 }).catch(() => [])]);
-      return NextResponse.json({ stats, campaigns, promo, visites }, { headers: noStore });
+      const [stats, campaigns, promo, visites, provenance] = await Promise.all([rpc("marketing_stats"), listCampaigns(), sbRows("promo_codes?select=code,pct,active&order=code.asc"), rpc("visites_par_jour", { nb: 30 }).catch(() => []), rpc("provenance_visites", { nb: 30 }).catch(() => [])]);
+      return NextResponse.json({ stats, campaigns, promo, visites, provenance }, { headers: noStore });
     }
     if (view === "prospects") {
       const csv = u.searchParams.get("format") === "csv";

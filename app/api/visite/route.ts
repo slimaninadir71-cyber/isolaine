@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   try {
     const ua = req.headers.get("user-agent") || "";
     if (!ua || BOT.test(ua) || !adminConfigured()) return new Response(null, { status: 204 });
-    const body = JSON.parse((await req.text()).slice(0, 2000) || "{}") as { p?: unknown; r?: unknown };
+    const body = JSON.parse((await req.text()).slice(0, 2000) || "{}") as { p?: unknown; r?: unknown; s?: unknown };
     const path = String(body.p ?? "").slice(0, 300);
     if (!path.startsWith("/") || path.startsWith("/admin") || path.startsWith("/api")) return new Response(null, { status: 204 });
     const today = new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
@@ -20,6 +20,9 @@ export async function POST(req: Request) {
     const visitor = createHash("sha256").update(`${today}|${ip}|${ua}|${salt}`).digest("hex").slice(0, 32);
     let referrer: string | null = null;
     try { const h = new URL(String(body.r ?? "")).hostname.replace(/^www\./, ""); if (h && !h.endsWith("iso-laine.com")) referrer = h.slice(0, 200); } catch { /* pas de provenance */ }
+    if (referrer && /3ds|acs|secure|wlp-/i.test(referrer)) referrer = null; // retour de la page de validation bancaire, pas une provenance
+    const pub = String(body.s ?? "").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 40);
+    if (pub) referrer = pub === "google-ads" ? "pub:google-ads" : `pub:${pub}`;
     const device = /mobi|android|iphone|ipad/i.test(ua) ? "mobile" : "ordinateur";
     await sb("site_visits", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ path, visitor, referrer, device }) });
   } catch (e) { console.error("visite", (e as Error).message); }

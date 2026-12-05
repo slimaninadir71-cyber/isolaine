@@ -6,6 +6,7 @@ type Campaign = { id: number; key: string; name: string; subject: string; conten
 type Stats = Record<string, number> & { sources: { source: string; prospects: number; abonnes: number; telechargeurs: number; clients: number }[]; campagnes: { id: number; envoyes: number; echecs: number; en_attente: number }[] };
 type Promo = { code: string; pct: number; active: boolean };
 type Visite = { jour: string; visiteurs: number; pages: number; mobiles: number };
+type Provenance = { source: string; visiteurs: number; paniers: number; commandes: number };
 type Prospect = { id: number; email: string; created_at: string; source: string | null; page: string | null; newsletter_consent: boolean; newsletter_consent_at: string | null; consent_policy_version: string | null; guide_sent_at: string | null; guide_downloads: number; customer_status: string; coupon_used_at: string | null; unsubscribed_at: string | null };
 type Ev = { id: number; campaign_id: number | null; event_type: string; status: string; attempts: number; sent_at: string | null; error_message: string | null; created_at: string };
 
@@ -25,7 +26,7 @@ export function Admin() {
   const [auth, setAuth] = useState<"wait" | "off" | "login" | "ok">("wait");
   const [tab, setTab] = useState<"ventes" | "messages" | "vue" | "clients" | "prospects" | "emails" | "reglages">("ventes");
   const [aRepondre, setARepondre] = useState(0);
-  const [data, setData] = useState<{ stats: Stats; campaigns: Campaign[]; promo: Promo[]; visites?: Visite[] } | null>(null);
+  const [data, setData] = useState<{ stats: Stats; campaigns: Campaign[]; promo: Promo[]; visites?: Visite[]; provenance?: Provenance[] } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const say = (text: string, ok = true) => setMsg({ ok, text });
   const load = useCallback(async () => { try { setData(await api("/api/admin/data?view=stats")); } catch (e) { setMsg({ ok: false, text: (e as Error).message }); } }, []);
@@ -46,7 +47,7 @@ export function Admin() {
       {!data ? <p className="muted" role="status">Chargement des données…</p>
         : tab === "ventes" ? <Ventes say={say} />
         : tab === "messages" ? <Messages run={run} say={say} onChange={countMsgs} />
-        : tab === "vue" ? <Overview s={data.stats} visites={data.visites ?? []} />
+        : tab === "vue" ? <Overview s={data.stats} visites={data.visites ?? []} provenance={data.provenance ?? []} />
         : tab === "clients" ? <Clients run={run} say={say} />
         : tab === "prospects" ? <Prospects campaigns={data.campaigns} run={run} say={say} />
         : tab === "emails" ? <Emails campaigns={data.campaigns} stats={data.stats} run={run} say={say} />
@@ -152,10 +153,23 @@ function Visites({ v }: { v: Visite[] }) {
   );
 }
 
-function Overview({ s, visites }: { s: Stats; visites: Visite[] }) {
+function Provenances({ p }: { p: Provenance[] }) {
+  const pc = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)} %` : "–");
+  return (
+    <>
+      <h2>D'où viennent les visiteurs (30 derniers jours)</h2>
+      <div className="adm-scroll"><table className="adm-table"><thead><tr><th>Provenance</th><th>Visiteurs</th><th>Sont allés au panier</th><th>Ont commandé</th><th>Taux de commande</th></tr></thead>
+        <tbody>{p.length ? p.map((r) => <tr key={r.source}><td>{r.source}</td><td>{r.visiteurs}</td><td>{r.paniers}</td><td>{r.commandes}</td><td>{pc(Number(r.commandes), Number(r.visiteurs))}</td></tr>) : <tr><td colSpan={5} className="muted">Pas encore de visite enregistrée.</td></tr>}</tbody></table></div>
+      <p className="muted adm-note">Un visiteur est compté une fois par jour, selon la première provenance connue ce jour-là. « Accès direct » regroupe les adresses tapées, les favoris et les applis qui ne transmettent pas leur provenance. Les clics sur vos pubs Google Ads sont reconnus automatiquement.</p>
+    </>
+  );
+}
+
+function Overview({ s, visites, provenance }: { s: Stats; visites: Visite[]; provenance: Provenance[] }) {
   return (
     <>
       <Visites v={visites} />
+      <Provenances p={provenance} />
       <h2>Prospects</h2>
       <div className="adm-tiles">
         <Tile label="Prospects au total" value={s.prospects} sub={`${s.clients} devenus clients`} />
