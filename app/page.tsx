@@ -86,7 +86,10 @@ export default function Home() {
             <h2 id="pro-band-h">Vous êtes poseur ou artisan ?</h2>
             <p>Laine de verre à la palette, pare-vapeur, ossature, plaques et fixations : tout pour vos chantiers sur une seule page.</p>
           </div>
-          <Link href="/pros" className="btn pro-band-btn">Voir l'espace pros <IconChevron size={16} /></Link>
+          <div className="pro-band-cta">
+            <Link href="/contact?type=devis" className="btn pro-band-btn">Devis gratuit sous 24 h <IconChevron size={16} /></Link>
+            <Link href="/pros" className="btn pro-band-ghost">Voir l'espace pros</Link>
+          </div>
         </div>
       </section>
 

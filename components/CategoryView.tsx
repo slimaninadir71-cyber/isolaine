@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { QuoteBand } from "@/components/QuoteBand";
 import type { Card, Family } from "@/lib/types";
 import { families } from "@/lib/catalog";
 import { USES, lv, minPpm2 } from "@/lib/laine";
@@ -58,6 +59,8 @@ export function CategoryView({ family, subSlug, items }: { family: Family; subSl
           </nav>
         </details>
       )}
+
+      <QuoteBand context={(sub?.name ?? family.name).toLowerCase()} />
 
       <Listing products={items} showSub={!sub} lvFacets={family.slug === "isolants" && sub?.slug === "laine-de-verre"} />
 

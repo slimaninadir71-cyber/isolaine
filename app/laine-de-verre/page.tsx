@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { QuoteBand } from "@/components/QuoteBand";
 import type { Metadata } from "next";
 import { lv, lvSorted, minPpm2 } from "@/lib/laine";
 import { eur } from "@/lib/format";
@@ -27,6 +28,8 @@ export default function LaineDeVerre() {
           Vente à l'unité ou à la palette, prix au m² affiché sur chaque produit, livraison offerte.
         </p>
       </header>
+
+      <QuoteBand context="laine de verre, au rouleau ou à la palette" />
 
       <h2 className="sr-only">Choisir par usage</h2>
       <UseTiles />

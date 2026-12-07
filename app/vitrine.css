@@ -510,6 +510,15 @@ a { color: var(--g7); }
 .btn.pro-band-btn { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); display: inline-flex; align-items: center; gap: 6px; }
 .btn.pro-band-btn:hover { background: var(--accent-2); border-color: var(--accent-2); }
 @media (max-width: 960px) { .rnav-i > a.rnav-pro { padding: 6px 10px; } }
+.pro-band-cta { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn.pro-band-ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.5); }
+.btn.pro-band-ghost:hover { border-color: #fff; }
+.quote-band { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin: 14px 0 18px; padding: 14px 16px; background: #F1F6E1; border: 1px solid #DCE8B8; border-left: 4px solid var(--accent); border-radius: var(--radius); }
+.quote-band p { margin: 0; }
+.quote-band-t { color: #173D32; font-size: 16px; }
+.quote-band-s { color: #3d4a44; font-size: 14px; margin-top: 2px !important; max-width: 640px; }
+.btn.quote-band-btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+@media (max-width: 600px) { .btn.quote-band-btn, .pro-band-cta .btn { width: 100%; justify-content: center; } .pro-band-cta { width: 100%; } }
 @media (max-width: 600px) { .pro-band h2 { font-size: 18px; } .btn.pro-band-btn { width: 100%; justify-content: center; } }
 
 /* Messagerie : bouton flottant, fenêtre de question et fil de conversation */
