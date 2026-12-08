@@ -16,6 +16,16 @@ export const maxDuration = 60;
 const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
 const ok = (extra: Record<string, unknown> = {}) => NextResponse.json({ ok: true, ...extra });
 const num = (v: unknown) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : 0);
+/** Pièces jointes d'un message écrit à la main : 3 au plus, 3 Mo au total, PDF, tableur, Word ou image. */
+const attachments = (v: unknown) => {
+  if (!Array.isArray(v)) return [];
+  const out = v.slice(0, 3).flatMap((a) => {
+    const name = typeof a?.filename === "string" ? a.filename.replace(/[^\w.\- ()À-ÿ]/g, "_").slice(0, 120) : "";
+    const content = typeof a?.content === "string" ? a.content.replace(/\s/g, "") : "";
+    return /\.(pdf|xlsx|xls|csv|docx|png|jpe?g)$/i.test(name) && /^[A-Za-z0-9+/]+=*$/.test(content) ? [{ filename: name, content }] : [];
+  });
+  return out.reduce((n, a) => n + a.content.length, 0) <= 4_000_000 ? out : null;
+};
 const text = (v: unknown) => (typeof v === "string" ? v.replace(/\r/g, "").slice(0, 20000).trim() : "");
 const DEMO = { token: "0000000000000000000000000000" }; // liens d'exemple pour les aperçus et les tests
 
@@ -34,7 +44,9 @@ export async function POST(req: Request) {
         if (subject.length < 3) return bad("Indiquez l'objet du message.");
         if (message.length < 5) return bad("Le message est vide.");
         const why = ref ? `Vous recevez cet e-mail au sujet de votre commande ${ref} sur ${SITE.domain}.` : `Vous recevez cet e-mail en réponse à votre message envoyé sur ${SITE.domain}.`;
-        const r = await sendClientMessage({ to, subject, message, why });
+        const files = attachments(b.attachments);
+        if (files === null) return bad("Pièces jointes trop lourdes (3 Mo au total).");
+        const r = await sendClientMessage({ to, subject, message, why, attachments: files });
         if (!r.ok) return bad(`Le message n'est pas parti : ${r.error}`, 502);
         if (reqId) await sb(`requests?id=eq.${reqId}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "répondue" }) });
         return ok();

@@ -113,7 +113,9 @@ ${bill ? `<h2 style="margin:20px 0 6px;font-size:18px;color:#173D32">Adresse de 
  * Message écrit à la main depuis l'administration (réponse à une demande, suivi d'une commande).
  * Habillage Isolaine, réponse du client dirigée vers la boîte de l'équipe, copie cachée à l'équipe.
  */
-export async function sendClientMessage(m: { to: string; subject: string; message: string; why: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+export type Attachment = { filename: string; content: string }; // content en base64
+
+export async function sendClientMessage(m: { to: string; subject: string; message: string; why: string; attachments?: Attachment[] }): Promise<{ ok: true } | { ok: false; error: string }> {
   const key = process.env.RESEND_API_KEY, team = process.env.ORDER_EMAIL_TO;
   if (!key || !team) return { ok: false, error: "Les e-mails ne sont pas configurés (RESEND_API_KEY, ORDER_EMAIL_TO)." };
   const from = process.env.ORDER_EMAIL_FROM || "Isolaine <commandes@iso-laine.com>";
@@ -125,7 +127,7 @@ export async function sendClientMessage(m: { to: string; subject: string; messag
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [m.to], bcc: teamList, reply_to: teamList[0], subject: m.subject, html: mail.html, text: mail.text }),
+      body: JSON.stringify({ from, to: [m.to], bcc: teamList, reply_to: teamList[0], subject: m.subject, html: mail.html, text: mail.text, ...(m.attachments?.length ? { attachments: m.attachments } : {}) }),
       cache: "no-store",
     });
     if (!res.ok) { const e = (await res.text().catch(() => "")).slice(0, 200); console.error("mail message client", res.status, e); return { ok: false, error: `Resend ${res.status}` }; }
