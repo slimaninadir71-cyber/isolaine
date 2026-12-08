@@ -65,6 +65,27 @@ export default async function ProductPage({ params }: Props) {
   rows.push(["Mode de réception", p.pickup ? "Retrait en magasin uniquement" : "Livraison offerte (France métropolitaine et Belgique)"]);
 
   const prices = d.variants.map((v) => v.price);
+  // Informations lues par Google et les assistants (ChatGPT…) : disponibilité, état, vendeur, livraison et retours
+  const offerInfo = {
+    availability: p.pickup ? "https://schema.org/InStoreOnly" : d.lead ? "https://schema.org/BackOrder" : "https://schema.org/InStock",
+    itemCondition: "https://schema.org/NewCondition",
+    seller: { "@type": "Organization", name: SITE.name, url: SITE.url },
+    ...(p.pickup ? {} : {
+      shippingDetails: ["FR", "BE"].map((c) => ({
+        "@type": "OfferShippingDetails",
+        shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "EUR" },
+        shippingDestination: { "@type": "DefinedRegion", addressCountry: c },
+      })),
+    }),
+    hasMerchantReturnPolicy: {
+      "@type": "MerchantReturnPolicy",
+      applicableCountry: ["FR", "BE"],
+      returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+      merchantReturnDays: 14,
+      returnMethod: "https://schema.org/ReturnByMail",
+      returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+    },
+  };
   const ld = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -77,8 +98,8 @@ export default async function ProductPage({ params }: Props) {
     category: `${p.familyName} > ${p.subName}`,
     ...(prices.length ? {
       offers: prices.length > 1 && Math.min(...prices) !== Math.max(...prices)
-        ? { "@type": "AggregateOffer", priceCurrency: "EUR", lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: prices.length, url: `${SITE.url}/produit/${p.slug}` }
-        : { "@type": "Offer", priceCurrency: "EUR", price: prices[0], url: `${SITE.url}/produit/${p.slug}` },
+        ? { "@type": "AggregateOffer", priceCurrency: "EUR", lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: prices.length, url: `${SITE.url}/produit/${p.slug}`, ...offerInfo }
+        : { "@type": "Offer", priceCurrency: "EUR", price: prices[0], url: `${SITE.url}/produit/${p.slug}`, ...offerInfo },
     } : {}),
   };
 
