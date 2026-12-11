@@ -7,6 +7,9 @@ export const SITE = {
   delivery: "Livraison offerte en France métropolitaine et en Belgique",
   ship: "Commandé, expédié sous 24 h",
   eta: "livraison en environ 7 jours",
+  // Paiement par carte suspendu : commandes enregistrées sans carte, règlement par virement
+  cardPaused: true,
+  payNotice: "Paiement par carte momentanément interrompu : règlement par virement bancaire",
 };
 
 export const COMPANY = {

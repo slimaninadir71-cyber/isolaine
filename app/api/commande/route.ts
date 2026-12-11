@@ -1,4 +1,5 @@
 import { NextResponse, after } from "next/server";
+import { SITE } from "@/lib/site";
 import { checkPendingPayments } from "@/lib/pending";
 import { randomBytes } from "node:crypto";
 import { getDetail, getProduct } from "@/lib/catalog";
@@ -70,12 +71,12 @@ export async function POST(req: Request) {
 
   const ref = reference();
   // Paiement par carte : seulement si CAWL et la clé de confirmation sont configurés ; sinon la commande suit le parcours habituel (confirmation puis règlement).
-  const card = body.pay === "card" && cawlEnabled() && adminConfigured();
+  const card = !SITE.cardPaused && body.pay === "card" && cawlEnabled() && adminConfigured();
   try {
     await insertRow("orders", {
       reference: ref, status: "nouvelle", customer_name: name, company: clean(body.company, 120) || null, email, phone,
       address: mode === "livraison" ? address : null, postal_code: mode === "livraison" ? postal : null, city: mode === "livraison" ? city : null,
-      country, delivery_mode: mode, payment_method: card ? "carte" : "sur confirmation", payment_status: card ? "en attente" : "aucun", notes: clean(body.notes, 2000) || null, items, subtotal, shipping: 0, discount, promo_code: discount > 0 ? promo : null, total,
+      country, delivery_mode: mode, payment_method: card ? "carte" : SITE.cardPaused ? "virement" : "sur confirmation", payment_status: card ? "en attente" : "aucun", notes: clean(body.notes, 2000) || null, items, subtotal, shipping: 0, discount, promo_code: discount > 0 ? promo : null, total,
       ...(billing ? { billing } : {}),
     });
   } catch (e) {
@@ -89,7 +90,7 @@ export async function POST(req: Request) {
     ["Articles", items.map((i) => `${i.qty} × ${i.name}${i.option ? ` (${i.option})` : ""} : ${i.total.toFixed(2)} €`).join("\n")],
     ...promoLine({ discount, promo_code: discount > 0 ? promo : null }),
     ["Total", `${total.toFixed(2)} € (livraison offerte)`],
-    ["Paiement", card ? "Par carte, EN ATTENTE : ne pas préparer avant le message « Paiement reçu »" : "À convenir avec le client après confirmation"],
+    ["Paiement", card ? "Par carte, EN ATTENTE : ne pas préparer avant le message « Paiement reçu »" : SITE.cardPaused ? "Par virement : envoyer les coordonnées bancaires au client" : "À convenir avec le client après confirmation"],
   ];
   if (clean(body.notes, 2000)) mailLines.push(["Précisions", clean(body.notes, 2000)]);
   await notifyTeam(`Nouvelle commande ${ref} – ${total.toFixed(2)} €`, mailLines, email);

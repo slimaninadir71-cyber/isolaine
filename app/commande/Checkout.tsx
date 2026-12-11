@@ -210,9 +210,9 @@ export function Checkout({ cardEnabled = false }: { cardEnabled?: boolean }) {
             </fieldset>
           )}
           <label className="check check-lg"><input type="checkbox" checked={cgv} onChange={(e) => setCgv(e.target.checked)} required /> <span>J'ai lu et j'accepte les <Link href="/cgv" target="_blank">conditions générales de vente</Link>.</span></label>
-          {!cardEnabled && <p className="sum-small">Le paiement en ligne n'est pas disponible pour le moment : nous vous contactons après réception de votre commande.</p>}
+          {!cardEnabled && <p className="sum-small"><b>Le paiement par carte est momentanément interrompu.</b> Le règlement se fait par virement bancaire : nous vous envoyons nos coordonnées bancaires après réception de votre commande. Nous préparons et expédions votre commande dès réception du paiement.</p>}
           {error && <p className="form-err" role="alert">{error}</p>}
-          <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={busy || (cardEnabled && cardUi !== "ready")}>{busy ? "Paiement en cours…" : cardEnabled ? `Payer ${eur(total)} par carte` : `Envoyer ma commande – ${eur(total)}`}</button>
+          <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={busy || (cardEnabled && cardUi !== "ready")}>{busy ? "Paiement en cours…" : cardEnabled ? `Payer ${eur(total)} par carte` : `Envoyer ma commande – ${eur(total)} (paiement par virement)`}</button>
           <p className="sum-small">Vos données servent uniquement au traitement de votre commande. <Link href="/confidentialite">En savoir plus</Link>.</p>
         </form>
         <aside className="summary" aria-label="Votre commande">

@@ -215,7 +215,7 @@ export default function Home() {
         <div className="reas">
           <div><b>Livraison</b><p>{SITE.delivery}. Certains produits signalés sur leur fiche sont en retrait magasin uniquement.</p><Link href="/livraison-retours">Livraison et retours</Link></div>
           <div><b>Paiement sécurisé</b><p>Par carte bancaire au moment de la commande, avec authentification 3-D Secure. Vos données de carte ne sont pas conservées.</p></div>
-          <div><b>Commande</b><p>Panier, coordonnées, paiement par carte, puis e-mail de confirmation. {SITE.ship}, {SITE.eta}.</p></div>
+          <div><b>Commande</b><p>Panier, coordonnées, {SITE.cardPaused ? "paiement par virement" : "paiement par carte"}, puis e-mail de confirmation. {SITE.ship}, {SITE.eta}.</p></div>
           <div><b>Service client</b><p>{CONTACT.whatsappOn ? "Formulaire de contact ou WhatsApp, réponse rapide." : "Formulaire de contact, réponse rapide."}</p><Link href="/contact">Contact</Link></div>
           <div><b>Professionnels</b><p>Devis chantier et grandes quantités. Conditions propres aux professionnels dans les CGV.</p><Link href="/cgv">Conditions de vente</Link></div>
         </div>

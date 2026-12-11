@@ -54,6 +54,7 @@ export function CartView() {
           <div className="sum-row"><span>Livraison</span><span className="ok">Offerte</span></div>
           <div className="sum-row sum-total"><span>Total</span><span>{eur(subtotal)}</span></div>
           <p className="sum-note"><IconTruck size={16} /> {SITE.delivery}. {SITE.ship}, {SITE.eta}.</p>
+          {SITE.cardPaused && <p className="sum-note"><b>{SITE.payNotice}.</b> Nos coordonnées bancaires vous sont envoyées après votre commande.</p>}
           {pickup && <p className="sum-note"><IconStore size={16} /> Certains articles ne sont pas livrables : retirez-les du panier pour commander.</p>}
           <Link href="/commande" className="btn btn-primary btn-block">Passer commande</Link>
           <p className="sum-small">Paiement par carte sécurisé à l'étape suivante. Livraison offerte.</p>

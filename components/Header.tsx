@@ -47,7 +47,7 @@ export default function Header({ rayons }: { families: NavFamily[]; rayons: NavR
           <ul>
             <li><IconTruck size={16} /> {SITE.delivery}</li>
             <li><IconClock size={16} /> {SITE.ship}</li>
-            <li><IconCheck size={16} /> Paiement sécurisé par carte, 3-D Secure</li>
+            <li><IconCheck size={16} /> {SITE.cardPaused ? SITE.payNotice : "Paiement sécurisé par carte, 3-D Secure"}</li>
           </ul>
           <ul>
             <li><Link href="/contact">Aide et contact</Link></li>
